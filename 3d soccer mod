@@ -1,0 +1,70 @@
+// Script 3D Soccer - Babylon.js
+
+// Cria a cena e o engine
+var canvas = document.getElementById("renderCanvas");
+var engine = new BABYLON.Engine(canvas, true);
+
+var createScene = function () {
+    var scene = new BABYLON.Scene(engine);
+
+    // Câmera e controles
+    var camera = new BABYLON.ArcRotateCamera("camera", -Math.PI / 2, Math.PI / 3, 30, new BABYLON.Vector3(0, 0, 0), scene);
+    camera.attachControl(canvas, true);
+
+    // Luz
+    var light = new BABYLON.HemisphericLight("light", new BABYLON.Vector3(0, 1, 0), scene);
+    light.intensity = 0.9;
+
+    // Chão (grama)
+    var ground = BABYLON.MeshBuilder.CreateGround("ground", {width: 40, height: 60}, scene);
+    var groundMat = new BABYLON.StandardMaterial("groundMat", scene);
+    groundMat.diffuseTexture = new BABYLON.Texture("grass.jpg", scene);
+    ground.material = groundMat;
+
+    // Bola
+    var ball = BABYLON.MeshBuilder.CreateSphere("ball", {diameter: 1}, scene);
+    ball.position = new BABYLON.Vector3(0, 0.5, 0);
+    var ballMat = new BABYLON.StandardMaterial("ballMat", scene);
+    ballMat.diffuseColor = new BABYLON.Color3(1,1,1);
+    ball.material = ballMat;
+
+    // Jogador controlado
+    var player = BABYLON.MeshBuilder.CreateBox("player", {height:2, width:1, depth:1}, scene);
+    player.position = new BABYLON.Vector3(0,1,10);
+    var playerMat = new BABYLON.StandardMaterial("playerMat", scene);
+    playerMat.diffuseColor = new BABYLON.Color3(0,0,1);
+    player.material = playerMat;
+
+    // Movimento do jogador com teclado
+    var inputMap = {};
+    scene.actionManager = new BABYLON.ActionManager(scene);
+    scene.actionManager.registerAction(new BABYLON.ExecuteCodeAction(BABYLON.ActionManager.OnKeyDownTrigger, function(evt){ inputMap[evt.sourceEvent.key] = true; }));
+    scene.actionManager.registerAction(new BABYLON.ExecuteCodeAction(BABYLON.ActionManager.OnKeyUpTrigger, function(evt){ inputMap[evt.sourceEvent.key] = false; }));
+
+    scene.onBeforeRenderObservable.add(() => {
+        var speed = 0.2;
+        if(inputMap["w"]) player.position.z -= speed;
+        if(inputMap["s"]) player.position.z += speed;
+        if(inputMap["a"]) player.position.x -= speed;
+        if(inputMap["d"]) player.position.x += speed;
+
+        // Chute
+        if(inputMap[" "]) {
+            var dir = ball.position.subtract(player.position);
+            dir.normalize();
+            ball.position.addInPlace(dir.scale(0.5));
+        }
+    });
+
+    return scene;
+};
+
+var scene = createScene();
+
+engine.runRenderLoop(function(){
+    scene.render();
+});
+
+window.addEventListener("resize", function(){
+    engine.resize();
+});
